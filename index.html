@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>สั่งนมล่วงหน้า</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --sky:#e8f4fd; --sky2:#d0e9f8;
+      --blue:#1a7fd4; --blue2:#155fa0; --blue3:#0d3f6e;
+      --white:#ffffff; --soft:#f0f7fd; --border:#b8d9f0; --muted:#6b92b0;
+      --red:#dc2626;
+      --gold:#f59e0b; --gold2:#d97706; --gold3:#92400e;
+      --goldbg:#fffbeb; --goldborder:#fde68a;
+      --shadow:0 4px 24px rgba(26,127,212,.13);
+      --fs-base:18px; --fs-sm:15px; --fs-xs:13px; --fs-xl:24px;
+    }
+    *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    body{
+      margin:0; font-family:'Prompt',sans-serif;
+      background:linear-gradient(160deg,#daeefb 0%,#f0f7fd 50%,#e3f1fa 100%);
+      color:var(--blue3); min-height:100vh;
+    }
+
+    /* HEADER */
+    .header{
+      background:linear-gradient(135deg,var(--blue3) 0%,var(--blue2) 60%,var(--blue) 100%);
+      color:var(--white); padding:10px 10px;
+      position:relative; overflow:hidden;
+    }
+    .header::before{
+      content:''; position:absolute; inset:0;
+      background:radial-gradient(ellipse at 20% 120%,rgba(255,255,255,.08) 0%,transparent 60%),
+                 radial-gradient(ellipse at 80% -20%,rgba(255,255,255,.06) 0%,transparent 50%);
+    }
+    .header-inner{ display:flex; align-items:center; gap:16px; position:relative; }
+    .header-logo{
+      width:72px; height:72px; border-radius:18px; object-fit:cover;
+      border:3px solid rgba(255,255,255,.35); box-shadow:0 4px 16px rgba(0,0,0,.2);
+      flex-shrink:0;
+    }
+    .header-text{ display:flex; flex-direction:column; justify-content:center; }
+    .header-title{ font-size:var(--fs-xl); font-weight:900; letter-spacing:.5px; line-height:1.2; }
+    .header-sub{ font-size:var(--fs-xs); opacity:.8; margin-top:4px; }
+
+    /* CARD */
+    .card{
+      background:var(--white); border-radius:22px; box-shadow:var(--shadow);
+      margin:16px 14px; overflow:hidden; border:1px solid var(--border);
+    }
+    .card-header{
+      background:linear-gradient(90deg,var(--sky) 0%,var(--sky2) 100%);
+      padding:13px 9px; border-bottom:1px solid var(--border);
+      display:flex; align-items:center; gap:10px;
+    }
+    .card-icon{ font-size:20px; }
+    .card-title{ font-size:var(--fs-base); font-weight:700; color:var(--blue3); }
+
+    /* PRODUCT LIST */
+    .product-list{ display:flex; flex-direction:column; }
+    .product-row{
+      display:flex; flex-direction:column;
+      padding:13px 16px; border-bottom:1px solid var(--sky2);
+      background:var(--white); gap:8px;
+    }
+    .product-row:last-child{ border-bottom:none; }
+    .product-top{ display:flex; align-items:center; gap:12px; }
+    .pimg{ width:58px; height:58px; border-radius:12px; object-fit:cover; border:2px solid var(--border); background:var(--sky); flex-shrink:0; }
+    .pimg-placeholder{
+      width:58px; height:58px; border-radius:12px; flex-shrink:0;
+      background:linear-gradient(135deg,var(--sky),var(--sky2));
+      border:2px solid var(--border);
+      display:flex; align-items:center; justify-content:center; font-size:22px;
+    }
+    .pinfo{ flex:1; min-width:0; }
+    .pname{ font-size:var(--fs-base); font-weight:700; line-height:1.2; margin-bottom:2px; }
+    .psku{ font-size:var(--fs-xs); color:var(--muted); margin-bottom:3px; }
+    .pprice{ font-size:var(--fs-sm); font-weight:700; color:var(--blue); }
+
+    /* QTY */
+    .product-bottom{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .qty-wrap{ display:flex; align-items:center; flex-shrink:0; }
+    .qty-btn{
+      width:33px; height:33px; border:2px solid var(--border);
+      background:var(--sky); color:var(--blue2);
+      font-size:19px; font-weight:700; border-radius:9px; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      transition:background .1s,transform .1s; line-height:1;
+    }
+    .qty-btn:active{ background:var(--blue); color:var(--white); transform:scale(.92); }
+    .qty-display{ width:38px; text-align:center; }
+    .qty-display input{
+      width:100%; text-align:center;
+      font-size:var(--fs-base); font-weight:700; color:var(--blue3);
+      border:none; outline:none; background:transparent;
+      font-family:'Prompt',sans-serif; padding:0;
+    }
+    .line-total{ font-size:var(--fs-sm); font-weight:700; color:var(--blue2); text-align:right; flex-shrink:0; min-width:70px; }
+    .line-zero{ color:var(--muted); font-weight:400; }
+
+    /* NOTE */
+    .note-wrap{ display:none; }
+    .note-wrap.visible{ display:block; }
+    .note-inp{
+      width:100%; font-size:var(--fs-xs); font-family:'Prompt',sans-serif;
+      padding:7px 11px; border-radius:9px;
+      border:1.5px dashed var(--border); background:var(--soft); color:var(--blue3);
+      outline:none; transition:border-color .15s;
+    }
+    .note-inp:focus{ border-color:var(--blue); border-style:solid; }
+    .note-inp::placeholder{ color:#a8c4d8; }
+
+    /* TOTAL BAR */
+    .total-bar{
+      background:linear-gradient(135deg,var(--blue3) 0%,var(--blue2) 100%);
+      padding:16px 20px; display:flex; align-items:center;
+      justify-content:space-between; gap:12px;
+      margin:0 14px; border-radius:18px; box-shadow:var(--shadow);
+    }
+    .total-label{ font-size:var(--fs-sm); color:rgba(255,255,255,.75); }
+    .total-value{ font-size:var(--fs-xl); font-weight:900; color:var(--white); }
+    .total-item-count{ font-size:var(--fs-xs); color:rgba(255,255,255,.6); }
+
+    /* FORM */
+    .form-group{ padding:12px 16px 8px; }
+    label{ font-size:var(--fs-sm); font-weight:600; display:block; margin-bottom:7px; }
+    .inp{
+      width:100%; font-size:var(--fs-base); font-family:'Prompt',sans-serif;
+      padding:10px 13px; border-radius:11px;
+      border:2px solid var(--border); background:var(--soft); color:var(--blue3);
+      outline:none; transition:border-color .15s,box-shadow .15s;
+    }
+    .inp:focus{ border-color:var(--blue); box-shadow:0 0 0 3px rgba(26,127,212,.10); background:var(--white); }
+    .inp::placeholder{ color:#a8c4d8; }
+
+    /* BUTTONS */
+    .btn-row{ display:flex; gap:10px; flex-wrap:wrap; padding:6px 16px 14px; }
+    .btn{
+      flex:1; min-width:90px; font-size:var(--fs-sm); font-family:'Prompt',sans-serif;
+      font-weight:700; padding:11px 10px; border-radius:11px; border:none; cursor:pointer;
+      transition:transform .12s; display:flex; align-items:center; justify-content:center; gap:5px;
+    }
+    .btn:active{ transform:scale(.96); }
+    .btn-primary{ background:linear-gradient(135deg,var(--blue),var(--blue2)); color:var(--white); box-shadow:0 4px 14px rgba(26,127,212,.28); flex:2; }
+    .btn-ghost{ background:var(--sky); color:var(--blue2); border:2px solid var(--border); }
+    .btn-danger{ background:#fef2f2; color:var(--red); border:2px solid #fecaca; }
+
+    /* SCREENS */
+    #category-screen { display:block; padding:0 14px; }
+    #product-screen  { display:none;  padding:0 14px; }
+
+    /* CAT GRID */
+    .cat-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));
+      gap:16px; padding:8px 0 16px;
+    }
+    .cat-card {
+      background:#fff; border:2px solid #e5e7eb; border-radius:16px;
+      padding:20px 12px; text-align:center; cursor:pointer;
+      font-weight:600; font-size:1rem; transition:all .2s;
+      box-shadow:0 2px 6px rgba(0,0,0,.06);
+    }
+    .cat-card:hover,.cat-card:active{ border-color:var(--blue); background:var(--sky); transform:translateY(-2px); }
+    .cat-card .cat-icon{ font-size:2rem; margin-bottom:8px; }
+
+    .btn-back {
+      display:inline-flex; align-items:center; gap:6px;
+      background:none; border:none; color:var(--blue2);
+      font-size:0.95rem; font-weight:600; cursor:pointer;
+      padding:0; margin-bottom:12px; font-family:'Prompt',sans-serif;
+    }
+    .btn-back:hover{ text-decoration:underline; }
+
+    /* TOAST */
+    .toast{
+      margin:0 14px 14px; padding:13px 15px; border-radius:13px;
+      font-size:var(--fs-sm); font-weight:600; display:none; line-height:1.5;
+      border:2px solid transparent;
+    }
+    .toast.ok{ background:#f0fdf4; border-color:#86efac; color:#14532d; }
+    .toast.err{ background:#fef2f2; border-color:#fca5a5; color:#7f1d1d; }
+
+    .loading{ opacity:.65; pointer-events:none; }
+    .spacer{ height:24px; }
+    .skeleton{ background:linear-gradient(90deg,var(--sky) 25%,var(--sky2) 50%,var(--sky) 75%); background-size:200% 100%; animation:shimmer 1.5s infinite; border-radius:9px; }
+    @keyframes shimmer{ 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+    .wave{ width:100%; height:26px; margin-top:-1px; }
+    .header-wave{ display:block; fill:#e8f4fd; }
+
+    /* CART BADGE */
+    .cart-badge{
+      position:fixed; bottom:20px; right:18px; z-index:99;
+      background:var(--blue2); color:#fff;
+      border-radius:999px; padding:10px 18px;
+      font-size:var(--fs-sm); font-weight:700;
+      box-shadow:0 4px 18px rgba(26,127,212,.35);
+      display:none; align-items:center; gap:8px;
+      cursor:pointer; transition:transform .12s;
+    }
+    .cart-badge:active{ transform:scale(.96); }
+    .cart-badge.visible{ display:flex; }
+
+    /* CART MODAL */
+    .modal-overlay{
+      display:none; position:fixed; inset:0; z-index:200;
+      background:rgba(13,63,110,.45); backdrop-filter:blur(3px);
+      align-items:flex-end; justify-content:center;
+    }
+    .modal-overlay.open{ display:flex; }
+    .modal-box{
+      background:#fff; border-radius:24px 24px 0 0;
+      width:100%; max-width:520px;
+      max-height:80vh; display:flex; flex-direction:column;
+      box-shadow:0 -8px 40px rgba(13,63,110,.18);
+      animation:slideUp .25s ease;
+    }
+    @keyframes slideUp{ from{transform:translateY(100%);opacity:0} to{transform:translateY(0);opacity:1} }
+    .modal-handle{ width:40px; height:4px; border-radius:999px; background:#d1d5db; margin:12px auto 0; }
+    .modal-header{
+      display:flex; align-items:center; justify-content:space-between;
+      padding:14px 20px 10px; border-bottom:1px solid var(--sky2);
+    }
+    .modal-title{ font-size:var(--fs-base); font-weight:700; color:var(--blue3); }
+    .modal-close{
+      width:32px; height:32px; border-radius:50%;
+      background:var(--sky); border:none; cursor:pointer;
+      font-size:18px; display:flex; align-items:center; justify-content:center;
+      color:var(--blue2); transition:background .12s;
+    }
+    .modal-close:active{ background:var(--blue); color:#fff; }
+    .modal-body{ overflow-y:auto; flex:1; }
+    .cart-item{
+      display:flex; align-items:center; gap:12px;
+      padding:12px 20px; border-bottom:1px solid var(--sky2);
+    }
+    .cart-item:last-child{ border-bottom:none; }
+    .cart-item-icon{
+      font-size:22px; width:40px; height:40px; flex-shrink:0;
+      background:var(--sky); border-radius:10px;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .cart-item-name{ font-size:var(--fs-sm); font-weight:600; line-height:1.3; }
+    .cart-item-sku{ font-size:var(--fs-xs); color:var(--muted); }
+    .cart-item-note{ font-size:var(--fs-xs); color:var(--blue); margin-top:2px; }
+    .cart-item-right{ margin-left:auto; text-align:right; flex-shrink:0; display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+    .cart-item-line{ font-size:var(--fs-sm); font-weight:700; color:var(--blue2); }
+    .cqty-wrap{ display:flex; align-items:center; }
+    .cqty-btn{
+      width:28px; height:28px; border:1.5px solid var(--border);
+      background:var(--sky); color:var(--blue2);
+      font-size:16px; font-weight:700; border-radius:7px; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      transition:background .1s; line-height:1; flex-shrink:0;
+    }
+    .cqty-btn:active{ background:var(--blue); color:#fff; }
+    .cqty-btn.del{ background:#fef2f2; color:var(--red); border-color:#fecaca; }
+    .cqty-btn.del:active{ background:var(--red); color:#fff; }
+    .cqty-num{ min-width:28px; text-align:center; font-size:var(--fs-sm); font-weight:700; color:var(--blue3); }
+    .modal-footer{ padding:14px 20px; border-top:1px solid var(--sky2); background:var(--soft); }
+    .modal-total-row{ display:flex; justify-content:space-between; align-items:center; }
+    .modal-total-label{ font-size:var(--fs-sm); color:var(--muted); font-weight:600; }
+    .modal-total-value{ font-size:var(--fs-xl); font-weight:900; color:var(--blue2); }
+    .cart-empty{ padding:40px 20px; text-align:center; font-size:var(--fs-sm); color:var(--muted); }
+    .cart-empty-icon{ font-size:42px; margin-bottom:10px; }
+
+    /* ══════════════════════════════════════
+       PROMO SECTION
+    ══════════════════════════════════════ */
+    #promo-section{ display:none; margin-bottom:4px; }
+    #promo-section.has-promo{ display:block; }
+
+    .promo-header{
+      display:flex; align-items:center; gap:8px; margin:8px 0 8px;
+    }
+    .promo-header-title{
+      font-size:var(--fs-sm); font-weight:800; color:var(--gold2);
+      display:flex; align-items:center; gap:6px;
+    }
+    .promo-badge{
+      background:linear-gradient(135deg,var(--gold),var(--gold2));
+      color:#fff; font-size:10px; font-weight:700;
+      padding:2px 8px; border-radius:999px; letter-spacing:.5px;
+    }
+
+    /* promo strip — vertical stack, full width */
+    .promo-strip{
+      display:flex; flex-direction:column; gap:10px; padding-bottom:4px;
+    }
+
+    /* ── full-width horizontal card ── */
+    .promo-card{
+      display:flex; align-items:stretch;
+      background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%);
+      border:2px solid var(--goldborder);
+      border-radius:18px;
+      box-shadow:0 3px 14px rgba(245,158,11,.18);
+      overflow:hidden; position:relative;
+    }
+    .promo-card::before{
+      content:''; position:absolute; top:-20px; right:-20px;
+      width:90px; height:90px;
+      background:radial-gradient(circle,rgba(245,158,11,.15) 0%,transparent 70%);
+      border-radius:50%; pointer-events:none;
+    }
+
+    /* รูปชิดซ้าย เต็มสูง */
+    .promo-card-img{
+      width:100px; height:100px; object-fit:cover;
+      flex-shrink:0; border-right:2px solid var(--goldborder);
+      border-radius:0;
+    }
+    .promo-card-img-placeholder{
+      width:100px; height:100px; flex-shrink:0;
+      background:linear-gradient(135deg,#fde68a,#fcd34d);
+      border-right:2px solid var(--goldborder);
+      display:flex; align-items:center; justify-content:center;
+      font-size:32px;
+    }
+
+    /* ข้อมูล + ปุ่ม ด้านขวา */
+    .promo-card-body{
+      flex:1; min-width:0;
+      display:flex; flex-direction:column; justify-content:center;
+      padding:10px 12px; gap:2px;
+    }
+    .promo-name{
+      font-size:var(--fs-sm); font-weight:700; color:var(--gold3); line-height:1.3;
+      margin-bottom:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .promo-sku{ font-size:var(--fs-xs); color:#b45309; }
+    .promo-price{ font-size:var(--fs-base); font-weight:900; color:var(--gold2); margin:4px 0 8px; }
+
+    .promo-qty-row{
+      display:flex; align-items:center;
+      background:rgba(255,255,255,.75); border-radius:10px;
+      padding:4px 8px; gap:6px; align-self:flex-start;
+    }
+    .promo-qty-btn{
+      width:30px; height:30px;
+      border:1.5px solid var(--goldborder);
+      background:#fff; color:var(--gold2);
+      font-size:18px; font-weight:700; border-radius:8px; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      transition:background .1s,transform .1s; line-height:1;
+    }
+    .promo-qty-btn:active{ background:var(--gold); color:#fff; transform:scale(.9); }
+    .promo-qty-num{
+      font-size:var(--fs-base); font-weight:700; color:var(--gold3);
+      min-width:24px; text-align:center;
+    }
+    .promo-line-total{
+      font-size:var(--fs-xs); font-weight:700; color:var(--gold2);
+      margin-left:4px;
+    }
+    .promo-line-zero{ color:#b45309; opacity:.5; font-weight:400; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-inner">
+      <img class="header-logo" src="https://i.postimg.cc/wBYQ8yLc/images.jpg" alt="โลโก้"
+           onerror="this.style.display='none'"/>
+      <div class="header-text">
+        <div class="header-title">สั่งนมล่วงหน้า</div>
+        <div class="header-sub">เลือกรสที่ชอบ สั่งง่าย รับที่ร้าน</div>
+      </div>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1440 26" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+    <path class="header-wave" d="M0,0 C360,26 1080,26 1440,0 L1440,26 L0,26 Z"/>
+  </svg>
+
+  <div id="app">
+
+    <!-- ───── หน้าเลือกหมวดหมู่ ───── -->
+    <div id="category-screen">
+
+      <!-- ★ PROMO SECTION ★ -->
+      <div id="promo-section">
+        <div class="promo-header">
+          <div class="promo-header-title">
+            🔥 โปรโมชั่นพิเศษ
+            <span class="promo-badge">HOT</span>
+          </div>
+        </div>
+        <div class="promo-strip" id="promoStrip"></div>
+      </div>
+
+      <!-- หมวดหมู่ปกติ -->
+      <div style="display:flex;align-items:baseline;gap:8px;margin:2px 0 2px;">
+        <h2 style="margin:0;font-size:var(--fs-base);">🛍️ เลือกหมวดหมู่</h2>
+        <span style="color:#6b7280;font-size:var(--fs-xs);">กดหมวดหมู่เพื่อดูสินค้า</span>
+      </div>
+      <div id="cat-grid" class="cat-grid">
+        <div class="cat-card" style="animation:shimmer 1.5s infinite">
+          <div class="cat-icon">⏳</div><div class="skeleton" style="height:14px;margin-top:4px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ───── หน้าแสดงสินค้าในหมวด ───── -->
+    <div id="product-screen">
+      <button class="btn-back" onclick="showCategories()">← กลับเลือกหมวดหมู่</button>
+      <h2 id="cat-title" style="margin-top:0;"></h2>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🍼</span>
+          <span class="card-title">เลือกสินค้า</span>
+        </div>
+        <div class="product-list" id="productBody"></div>
+      </div>
+    </div>
+
+    <!-- ───── ยอดรวม ───── -->
+    <div class="total-bar">
+      <div>
+        <div class="total-label">ยอดรวมทั้งหมด</div>
+        <div class="total-item-count" id="totalItems">0 รายการ</div>
+      </div>
+      <div class="total-value" id="grandTotal">฿0.00</div>
+    </div>
+
+    <!-- ───── ฟอร์มลูกค้า ───── -->
+    <div class="card" style="margin-top:16px">
+      <div class="card-header">
+        <span class="card-icon">📋</span>
+        <span class="card-title">ข้อมูลลูกค้า</span>
+      </div>
+      <div class="form-group">
+        <label>👤 ชื่อลูกค้า</label>
+        <input class="inp" id="customerName" placeholder="เช่น คุณสมใจ" autocomplete="name" />
+      </div>
+      <div class="form-group">
+        <label>📞 เบอร์โทรศัพท์</label>
+        <input class="inp" id="phone" placeholder="0812345678" inputmode="tel" autocomplete="tel" />
+      </div>
+      <!-- ใหม่ — แยก 2 ช่อง -->
+<div class="form-group">
+  <label>📅 วันที่จะมารับ</label>
+  <input class="inp" id="pickupDate" type="date" />
+</div>
+<div class="form-group">
+  <label>🕐 เวลาที่จะมารับ</label>
+  <input class="inp" id="pickupTimeOnly" type="time" />
+</div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="resetQty()">🔄 ล้างจำนวน</button>
+        <button class="btn btn-danger"  onclick="resetAll()">🗑️ รีเซ็ต</button>
+      </div>
+      <div class="btn-row" style="padding-top:0">
+        <button class="btn btn-primary" onclick="submitOrder()">✅ บันทึกออเดอร์</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <div class="spacer"></div>
+  </div>
+
+  <!-- floating cart -->
+  <div class="cart-badge" id="cartBadge" onclick="openCartModal()">
+    🛒 <span id="cartBadgeText">0 รายการ</span>
+  </div>
+
+  <!-- CART MODAL -->
+  <div class="modal-overlay" id="cartModal" onclick="closeCartOnOverlay(event)">
+    <div class="modal-box">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <div class="modal-title">🛒 รายการที่เลือก</div>
+        <button class="modal-close" onclick="closeCartModal()">✕</button>
+      </div>
+      <div class="modal-body" id="cartModalBody"></div>
+      <div class="modal-footer">
+        <div class="modal-total-row">
+          <span class="modal-total-label">ยอดรวม</span>
+          <span class="modal-total-value" id="cartModalTotal">฿0.00</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbwJrPsEk6tqR5LLTe-zfPHI7G-aY_3K6Mbmw4GcHt_EEaMH2aHFHLOqWBpYo7ZSKhEZ/exec";
+
+  // ── ชื่อหมวดที่จะแสดงเป็น promo (ต้องตรงกับชื่อใน Google Sheet) ──
+  const PROMO_CATEGORY = "โปรโมชั่น";
+
+  let allProducts    = [];
+  let allCategories  = [];
+  let promoProducts  = [];
+  let currentProducts = [];
+  let qtyMap  = {};
+  let noteMap = {};
+
+  const money = n => "฿" + Number(n||0).toLocaleString("th-TH",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const esc   = s => String(s||"").replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'})[m]);
+  const escJs = s => String(s||"").replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+  const keyOf = p => (p.sku&&p.sku.trim()) ? "SKU:"+p.sku.trim() : "NAME:"+p.name.trim();
+
+  async function api(action, payload=null){
+    const body={action}; if(payload) body.payload=payload;
+    const res=await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)});
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    return res.json();
+  }
+
+  function showToast(msg,ok=true){
+    const el=document.getElementById("toast");
+    el.className="toast "+(ok?"ok":"err"); el.innerHTML=msg; el.style.display="block";
+    el.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  function setLoading(v){ document.getElementById("app").classList.toggle("loading",!!v); }
+
+  function updateCartBadge(){
+    let cnt=0;
+    allProducts.forEach(p=>{ cnt+=qtyMap[keyOf(p)]||0; });
+    document.getElementById("cartBadgeText").textContent=cnt+" รายการ";
+    document.getElementById("cartBadge").className="cart-badge"+(cnt>0?" visible":"");
+  }
+
+  // ══════════════════════════════════════
+  //  PROMO SECTION
+  // ══════════════════════════════════════
+  function renderPromoSection(){
+    const strip = document.getElementById("promoStrip");
+    const sec   = document.getElementById("promo-section");
+    if(!promoProducts.length){ sec.classList.remove("has-promo"); return; }
+    sec.classList.add("has-promo");
+
+    strip.innerHTML = promoProducts.map((p,pi) => {
+      const k   = keyOf(p);
+      const qty = qtyMap[k] || 0;
+      const line= (Number(p.price)||0)*qty;
+      const imgH = p.image
+        ? `<img class="promo-card-img" src="${esc(p.image)}" loading="lazy"
+               onerror="this.outerHTML='<div class=promo-card-img-placeholder>&#x1F95B;</div>'">`
+        : `<div class="promo-card-img-placeholder">🥛</div>`;
+      return `
+      <div class="promo-card">
+        ${imgH}
+        <div class="promo-card-body">
+          <div class="promo-name" title="${esc(p.name)}">${esc(p.name)}</div>
+          ${p.sku?`<div class="promo-sku">#${esc(p.sku)}</div>`:""}
+          <div class="promo-price">${money(p.price)}</div>
+          <div class="promo-qty-row">
+            <button class="promo-qty-btn" onclick="promoChg('${escJs(k)}',-1)">−</button>
+            <span class="promo-qty-num" id="pq${pi}">${qty}</span>
+            <button class="promo-qty-btn" onclick="promoChg('${escJs(k)}',1)">+</button>
+            <span class="promo-line-total ${qty===0?'promo-line-zero':''}" id="pl${pi}">${qty===0?"—":money(line)}</span>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function syncPromoCard(key){
+    const pi=promoProducts.findIndex(p=>keyOf(p)===key);
+    if(pi<0) return;
+    const q=qtyMap[key]||0;
+    const line=(Number(promoProducts[pi].price)||0)*q;
+    const qEl=document.getElementById("pq"+pi); if(qEl) qEl.textContent=q;
+    const lEl=document.getElementById("pl"+pi);
+    if(lEl){ lEl.textContent=q===0?"—":money(line); lEl.className="promo-line-total "+(q===0?"promo-line-zero":""); }
+  }
+
+  function promoChg(key, delta){
+    let q=Math.max(0,(qtyMap[key]||0)+delta); qtyMap[key]=q;
+    // sync product-screen
+    const idx=currentProducts.findIndex(p=>keyOf(p)===key);
+    if(idx>=0){
+      const qi=document.getElementById("qi"+idx); if(qi) qi.value=q;
+      const nw=document.getElementById("nw"+idx); if(nw) nw.className="note-wrap "+(q>0?"visible":"");
+    }
+    syncPromoCard(key);
+    calcTotal(); updateCartBadge();
+  }
+
+  // ══════════════════════════════════════
+  //  CATEGORY SCREEN
+  // ══════════════════════════════════════
+  function renderCategoryCards(){
+    const grid=document.getElementById("cat-grid");
+    const cats=allCategories.filter(c=>c!==PROMO_CATEGORY);
+    if(!cats.length){ grid.innerHTML=`<p style="color:var(--muted);font-size:var(--fs-sm);">ไม่พบหมวดหมู่</p>`; return; }
+    grid.innerHTML=cats.map(cat=>{
+      const count=allProducts.filter(p=>p.category===cat).length;
+      return `
+        <div class="cat-card" onclick="showCategory('${escJs(cat)}')">
+          <div class="cat-icon">🏷️</div>
+          <div>${esc(cat)}</div>
+          <div style="font-size:.8rem;color:#9ca3af;font-weight:400;margin-top:4px;">${count} รายการ</div>
+        </div>`;
+    }).join("");
+  }
+
+  function showCategories(){
+    document.getElementById("product-screen").style.display="none";
+    document.getElementById("category-screen").style.display="block";
+    calcTotal();
+  }
+
+  // ══════════════════════════════════════
+  //  PRODUCT SCREEN
+  // ══════════════════════════════════════
+  function showCategory(cat){
+    currentProducts=allProducts.filter(p=>p.category===cat);
+    document.getElementById("cat-title").textContent="🏷️ "+cat;
+    renderProducts();
+    document.getElementById("category-screen").style.display="none";
+    document.getElementById("product-screen").style.display="block";
+  }
+
+  function renderProducts(){
+    const body=document.getElementById("productBody");
+    if(!currentProducts.length){
+      body.innerHTML=`<div style="padding:26px;text-align:center;font-size:var(--fs-sm);color:var(--muted)">🥛 ยังไม่มีสินค้าในหมวดนี้</div>`;
+      calcTotal(); return;
+    }
+    body.innerHTML=currentProducts.map((p,i)=>{
+      const k=keyOf(p); const qty=qtyMap[k]||0; const note=noteMap[k]||"";
+      const line=(Number(p.price)||0)*qty;
+      const imgH=p.image
+        ?`<img class="pimg" src="${esc(p.image)}" loading="lazy" onerror="this.outerHTML='<div class=pimg-placeholder>&#x1F95B;</div>'">`
+        :`<div class="pimg-placeholder">🥛</div>`;
+      return `
+      <div class="product-row">
+        <div class="product-top">
+          ${imgH}
+          <div class="pinfo">
+            <div class="pname">${esc(p.name)}</div>
+            ${p.sku?`<div class="psku">#${esc(p.sku)}</div>`:""}
+            <div class="pprice">${money(p.price)}</div>
+          </div>
+        </div>
+        <div class="product-bottom">
+          <div class="qty-wrap">
+            <button class="qty-btn" onclick="chg('${escJs(k)}',-1,${i})">−</button>
+            <div class="qty-display"><input type="number" min="0" step="1" value="${qty}" id="qi${i}" onchange="inp('${escJs(k)}',this.value,${i})"/></div>
+            <button class="qty-btn" onclick="chg('${escJs(k)}',1,${i})">+</button>
+          </div>
+          <div class="line-total ${qty===0?"line-zero":""}" id="lt${i}">${qty===0?"—":money(line)}</div>
+        </div>
+        <div class="note-wrap ${qty>0?"visible":""}" id="nw${i}">
+          <input class="note-inp" type="text" maxlength="200" placeholder="📝 หมายเหตุสินค้านี้ (ถ้ามี)"
+            value="${esc(note)}" id="ni${i}" oninput="noteMap['${escJs(k)}']=this.value"/>
+        </div>
+      </div>`;
+    }).join("");
+    calcTotal();
+  }
+
+  function chg(key,delta,i){
+    let q=Math.max(0,(qtyMap[key]||0)+delta); qtyMap[key]=q;
+    const qi=document.getElementById("qi"+i); if(qi) qi.value=q;
+    const nw=document.getElementById("nw"+i); if(nw) nw.className="note-wrap "+(q>0?"visible":"");
+    syncPromoCard(key);
+    calcTotal(); updateCartBadge();
+  }
+  function inp(key,value,i){
+    let q=Math.max(0,parseInt(value,10)||0); qtyMap[key]=q;
+    const nw=document.getElementById("nw"+i); if(nw) nw.className="note-wrap "+(q>0?"visible":"");
+    syncPromoCard(key);
+    calcTotal(); updateCartBadge();
+  }
+
+  function calcTotal(){
+    let total=0,cnt=0;
+    currentProducts.forEach((p,i)=>{
+      const k=keyOf(p); const qty=qtyMap[k]||0; const line=(Number(p.price)||0)*qty;
+      const el=document.getElementById("lt"+i);
+      if(el){ el.textContent=qty===0?"—":money(line); el.className="line-total "+(qty===0?"line-zero":""); }
+    });
+    allProducts.forEach(p=>{ const qty=qtyMap[keyOf(p)]||0; total+=(Number(p.price)||0)*qty; if(qty>0)cnt+=qty; });
+    document.getElementById("grandTotal").textContent=money(total);
+    document.getElementById("totalItems").textContent=cnt+" รายการ";
+    return total;
+  }
+
+  function syncNotes(){
+    currentProducts.forEach((p,i)=>{ const el=document.getElementById("ni"+i); if(el) noteMap[keyOf(p)]=el.value; });
+  }
+
+  function resetQty(){
+    qtyMap={}; noteMap={};
+    renderProducts(); renderPromoSection(); updateCartBadge();
+    showToast("🔄 ล้างจำนวนเรียบร้อย",true);
+  }
+  function resetAll(){
+    qtyMap={}; noteMap={};
+    ["customerName","phone","pickupDate","pickupTimeOnly"].forEach(id=>document.getElementById(id).value="");
+    renderProducts(); renderPromoSection(); updateCartBadge();
+    showToast("🗑️ รีเซ็ตทั้งหมดเรียบร้อย",true);
+  }
+
+  function buildItems(){
+    syncNotes();
+    return allProducts.map(p=>{ const k=keyOf(p); return{sku:p.sku,name:p.name,price:p.price,qty:qtyMap[k]||0,note:(noteMap[k]||"").trim()}; }).filter(i=>i.qty>0);
+  }
+
+  // ── CART MODAL ──
+  function openCartModal(){
+    syncNotes();
+    document.getElementById("cartModal").classList.add("open");
+    renderCartModal();
+  }
+  function renderCartModal(){
+    const items=allProducts.filter(p=>(qtyMap[keyOf(p)]||0)>0);
+    const body=document.getElementById("cartModalBody");
+    if(!items.length){
+      body.innerHTML=`<div class="cart-empty"><div class="cart-empty-icon">🛒</div><div>ยังไม่ได้เลือกสินค้า</div></div>`;
+      document.getElementById("cartModalTotal").textContent=money(0); return;
+    }
+    let total=0;
+    body.innerHTML=items.map((p,ci)=>{
+      const k=keyOf(p); const qty=qtyMap[k]||0; const line=(Number(p.price)||0)*qty; total+=line;
+      const note=(noteMap[k]||"").trim();
+      return `
+      <div class="cart-item">
+        <div class="cart-item-icon">🥛</div>
+        <div style="flex:1;min-width:0;">
+          <div class="cart-item-name">${esc(p.name)}</div>
+          ${p.sku?`<div class="cart-item-sku">#${esc(p.sku)}</div>`:""}
+          ${note?`<div class="cart-item-note">📝 ${esc(note)}</div>`:""}
+        </div>
+        <div class="cart-item-right">
+          <div class="cart-item-line">${money(line)}</div>
+          <div class="cqty-wrap">
+            <button class="cqty-btn del" onclick="cartChg('${escJs(k)}',-1)">−</button>
+            <span class="cqty-num">${qty}</span>
+            <button class="cqty-btn" onclick="cartChg('${escJs(k)}',1)">+</button>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+    document.getElementById("cartModalTotal").textContent=money(total);
+  }
+  function cartChg(key,delta){
+    let q=Math.max(0,(qtyMap[key]||0)+delta); qtyMap[key]=q;
+    const idx=currentProducts.findIndex(p=>keyOf(p)===key);
+    if(idx>=0){ const qi=document.getElementById("qi"+idx); if(qi) qi.value=q; const nw=document.getElementById("nw"+idx); if(nw) nw.className="note-wrap "+(q>0?"visible":""); }
+    syncPromoCard(key);
+    calcTotal(); updateCartBadge(); renderCartModal();
+  }
+  function closeCartModal(){ document.getElementById("cartModal").classList.remove("open"); }
+  function closeCartOnOverlay(e){ if(e.target===document.getElementById("cartModal")) closeCartModal(); }
+
+  // ══════════════════════════════════════
+  //  SUBMIT
+  // ══════════════════════════════════════
+  async function submitOrder(){
+    const name=document.getElementById("customerName").value.trim();
+    const phone=document.getElementById("phone").value.trim();
+    // ใหม่
+const pickupDate     = document.getElementById("pickupDate").value;
+const pickupTimeOnly = document.getElementById("pickupTimeOnly").value;
+const pickupTime     = pickupDate && pickupTimeOnly
+  ? pickupDate + " " + pickupTimeOnly          // → "2025-07-01 14:30"
+  : pickupDate || pickupTimeOnly || "";
+    const items=buildItems();
+    if(!name){showToast("⚠️ กรุณากรอกชื่อลูกค้า",false);return;}
+    if(!phone){showToast("⚠️ กรุณากรอกเบอร์โทร",false);return;}
+    // ใหม่
+if(!pickupDate){showToast("⚠️ กรุณาเลือกวันที่มารับสินค้า",false);return;}
+if(!pickupTimeOnly){showToast("⚠️ กรุณาเลือกเวลามารับสินค้า",false);return;}
+    if(!items.length){showToast("⚠️ กรุณาเลือกสินค้าอย่างน้อย 1 รายการ",false);return;}
+    setLoading(true); showToast("⏳ กำลังบันทึกออเดอร์…",true);
+    try{
+      const res=await api("submitOrder",{customerName:name,phone,pickupTime,items});
+      setLoading(false);
+      if(res&&res.ok) showToast(`✅ <strong>บันทึกสำเร็จ!</strong><br>เลขออเดอร์: ${res.orderId}<br>ยอดรวม ${money(res.total)}`,true);
+      else showToast("❌ บันทึกไม่สำเร็จ: "+(res&&res.error?res.error:"unknown"),false);
+    }catch(e){ setLoading(false); showToast("❌ Error: "+e.message,false); }
+  }
+
+  // ══════════════════════════════════════
+  //  INIT
+  // ══════════════════════════════════════
+  async function init(){
+    try{
+      const res=await api("getProducts");
+      if(res&&res.ok){
+        allProducts  =res.products||[];
+        allCategories=[...new Set(allProducts.map(p=>p.category).filter(Boolean))];
+        promoProducts=allProducts.filter(p=>p.category===PROMO_CATEGORY);
+        renderPromoSection();
+        renderCategoryCards();
+      } else {
+        document.getElementById("cat-grid").innerHTML=`<p style="color:var(--red);">❌ โหลดสินค้าไม่สำเร็จ: ${res&&res.error?res.error:"unknown"}</p>`;
+      }
+    }catch(e){
+      document.getElementById("cat-grid").innerHTML=`<p style="color:var(--red);">❌ เชื่อมต่อ API ไม่ได้: ${e.message}</p>`;
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
